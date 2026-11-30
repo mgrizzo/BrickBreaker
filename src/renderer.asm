@@ -1,3 +1,4 @@
+
 default rel
 
 global Render
@@ -10,42 +11,104 @@ section .text
 
 ; ------------------------------------------------------------
 ; Render(HDC hdc)
-; RCX = HDC
 ; ------------------------------------------------------------
 
 Render:
-    sub rsp, 38h
+    sub rsp, 48h
 
     ; Save HDC
     mov [rsp + 20h], rcx
 
-    ; CreateSolidBrush(RGB(40, 120, 220))
-    mov ecx, 0D87828h
+    ; --------------------------------------------------------
+    ; Background
+    ; --------------------------------------------------------
+
+    xor ecx, ecx
     call [rel __imp_CreateSolidBrush]
 
-    ; Save brush handle
     mov [rsp + 28h], rax
 
-    ; FillRect(hdc, &rect, brush)
     mov rcx, [rsp + 20h]
-    lea rdx, [rel Rect]
+    lea rdx, [rel BackgroundRect]
     mov r8, [rsp + 28h]
     call [rel __imp_FillRect]
 
-    ; DeleteObject(brush)
     mov rcx, [rsp + 28h]
     call [rel __imp_DeleteObject]
 
-    add rsp, 38h
+    ; --------------------------------------------------------
+    ; White brush
+    ; --------------------------------------------------------
+
+    mov ecx, 0FFFFFFh
+    call [rel __imp_CreateSolidBrush]
+
+    mov [rsp + 28h], rax
+
+    ; --------------------------------------------------------
+    ; Draw bricks
+    ; --------------------------------------------------------
+
+    xor r12d, r12d
+
+.row_loop:
+
+    cmp r12d, 4
+    jge .done_bricks
+
+    xor r13d, r13d
+
+.column_loop:
+
+    cmp r13d, 8
+    jge .next_row
+
+    ; left = 50 + column * 100
+    mov eax, r13d
+    imul eax, 100
+    add eax, 50
+    mov [rsp + 30h], eax
+
+    ; top = 50 + row * 30
+    mov eax, r12d
+    imul eax, 30
+    add eax, 50
+    mov [rsp + 34h], eax
+
+    ; right = left + 90
+    add eax, 0 ; no-op
+    mov eax, [rsp + 30h]
+    add eax, 90
+    mov [rsp + 38h], eax
+
+    ; bottom = top + 20
+    mov eax, [rsp + 34h]
+    add eax, 20
+    mov [rsp + 3Ch], eax
+
+    ; FillRect(hdc, &brick, brush)
+    mov rcx, [rsp + 20h]
+    lea rdx, [rsp + 30h]
+    mov r8, [rsp + 28h]
+    call [rel __imp_FillRect]
+
+    inc r13d
+    jmp .column_loop
+
+.next_row:
+    inc r12d
+    jmp .row_loop
+
+.done_bricks:
+
+    ; Delete white brush
+    mov rcx, [rsp + 28h]
+    call [rel __imp_DeleteObject]
+
+    add rsp, 48h
     ret
 
 section .data
 
-; RECT structure:
-; left, top, right, bottom
-
-Rect:
-    dd 350
-    dd 200
-    dd 550
-    dd 400
+BackgroundRect:
+    dd 0, 0, 900, 600
