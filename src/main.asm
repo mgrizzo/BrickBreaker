@@ -5,7 +5,6 @@ default rel
 ; ===========================================
 
 global WinMain
-global WndProc
 
 extern __imp_GetModuleHandleA
 extern __imp_RegisterClassExA
@@ -18,6 +17,8 @@ extern __imp_TranslateMessage
 extern __imp_DispatchMessageA
 extern __imp_DefWindowProcA
 extern __imp_PostQuitMessage
+
+extern WndProc
 
 ; -------------------------------------
 ; DATA
@@ -89,8 +90,8 @@ WinMain:
 
     mov r9d, 00CF0000h
 
-    mov qword [rsp + 20h], 80000000h
-    mov qword [rsp + 28h], 80000000h
+    mov dword [rsp + 20h], 80000000h
+    mov dword [rsp + 28h], 80000000h
     mov qword [rsp + 30h], 900
     mov qword [rsp + 38h], 600
     mov qword [rsp + 40h], 0
@@ -155,33 +156,4 @@ WinMain:
     mov eax, 1
     add rsp, 20h
     pop rdi
-    ret
-
-
-; ============================================================
-; WndProc - Windows Window Procedure
-; ============================================================
-
-WndProc:
-
-    sub rsp, 28h
-
-    ; WM_DESTROY = 2
-    cmp edx, 2
-    je .destroy
-
-    ; Default Windows event handling
-    call [__imp_DefWindowProcA]
-
-    add rsp, 28h
-    ret
-
-.destroy:
-
-    xor ecx, ecx
-    call [__imp_PostQuitMessage]
-
-    xor eax, eax
-
-    add rsp, 28h
     ret
