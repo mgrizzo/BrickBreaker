@@ -8,6 +8,8 @@ global KeyD
 global KeyLeft
 global KeyRight
 
+global KeySpace
+
 section .bss
 
 KeyA:       resb 1
@@ -15,6 +17,7 @@ KeyD:       resb 1
 KeyLeft:    resb 1
 KeyRight:   resb 1
 
+KeySpace:   resb 1
 
 section .text
 
@@ -37,6 +40,9 @@ InputKeyDown:
     cmp ecx, 27h         ; VK_RIGHT
     je .press_right
 
+    cmp ecx, 20h         ; VK_SPACE
+    je .press_space
+
     ret
 
 .press_a:
@@ -54,7 +60,9 @@ InputKeyDown:
 .press_right:
     mov byte [rel KeyRight], 1
     ret
-
+.press_space:
+    mov byte [rel KeySpace], 1
+    ret
 
 ; ------------------------------------------------------------
 ; InputKeyUp(int virtualKey)
@@ -75,6 +83,9 @@ InputKeyUp:
     cmp ecx, 27h         ; VK_RIGHT
     je .release_right
 
+    cmp ecx, 20h         ; VK_SPACE
+    je .release_space
+
     ret
 
 .release_a:
@@ -91,4 +102,7 @@ InputKeyUp:
 
 .release_right:
     mov byte [rel KeyRight], 0
+    ret
+.release_space:
+    mov byte [rel KeySpace], 0
     ret
