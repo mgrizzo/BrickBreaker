@@ -7,6 +7,15 @@ extern __imp_FillRect
 extern __imp_DeleteObject
 extern __imp_Ellipse
 
+extern PaddleX
+extern PaddleY
+extern PaddleWidth
+extern PaddleHeight
+
+extern BallX
+extern BallY
+extern BallSize
+
 section .text
 
 ; ------------------------------------------------------------
@@ -108,10 +117,23 @@ Render:
     ; Draw paddle
     ; --------------------------------------------------------
 
-    mov dword [rsp + 30h], 390
-    mov dword [rsp + 34h], 510
-    mov dword [rsp + 38h], 510
-    mov dword [rsp + 3Ch], 520
+    ; left = PaddleX
+    mov eax, [rel PaddleX]
+    mov [rsp + 30h], eax
+
+    ; top = PaddleY
+    mov eax, [rel PaddleY]
+    mov [rsp + 34h], eax
+
+    ; right = PaddleX + PaddleWidth
+    mov eax, [rel PaddleX]
+    add eax, [rel PaddleWidth]
+    mov [rsp + 38h], eax
+
+    ; bottom = PaddleY + PaddleHeight
+    mov eax, [rel PaddleY]
+    add eax, [rel PaddleHeight]
+    mov [rsp + 3Ch], eax
 
     mov rcx, [rsp + 20h]
     lea rdx, [rsp + 30h]
@@ -122,14 +144,25 @@ Render:
     ; Draw ball
     ; --------------------------------------------------------
 
-    mov rcx, [rsp + 20h]
+    ; left = BallX
+    mov edx, [rel BallX]
 
-    mov edx, 440 ; left
-    mov r8d, 440 ; top
-    mov r9d, 460 ; right
+    ; top = BallY
+    mov r8d, [rel BallY]
+
+    ; right = BallX + BallSize
+    mov eax, [rel BallX]
+    add eax, [rel BallSize]
+    mov r9d, eax
+
+    ; bottom = BallY + BallSize
+    mov eax, [rel BallY]
+    add eax, [rel BallSize]
 
     sub rsp, 28h
-    mov dword [rsp + 20h], 460 ; bottom
+    mov [rsp + 20h], eax
+
+    mov rcx, [rsp + 48h]
 
     call [rel __imp_Ellipse]
 
