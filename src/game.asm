@@ -2,6 +2,8 @@ default rel
 
 section .data
 
+extern __imp_PostQuitMessage
+
 ; ------------------------------------------------------------
 ; PADDLE
 ; ------------------------------------------------------------
@@ -230,7 +232,7 @@ GameUpdate:
     ; ========================================
 
     cmp dword [rel BallY], 0
-    jg .check_bottom_wall
+    jg .check_paddle
 
     mov dword [rel BallY], 0
 
@@ -243,6 +245,112 @@ GameUpdate:
 ; BOTTOM WALL - GAME OVER
 ; ========================================
 
+
+; ========================================
+; PADDLE COLLISION
+; ========================================
+
+.check_paddle:
+
+    ; Ball must be moving downward
+    cmp dword [rel BallVelocityY], 0
+    jle .check_bottom_wall
+
+    ; Check vertical overlap
+
+    ; Ball bottom
+    mov eax, [rel BallY]
+    add eax, [rel BallSize]
+
+    cmp eax, [rel PaddleY]
+    jbe .check_bottom_wall
+
+    ; Paddle bottom
+    mov eax, [rel PaddleY]
+    add eax, [rel PaddleHeight]
+
+    cmp [rel BallY], eax
+    jae .check_bottom_wall
+
+
+    ; Check horizontal overlap
+
+    ; Ball right
+    mov eax, [rel BallX]
+    add eax, [rel BallSize]
+
+    cmp eax, [rel PaddleX]
+    jbe .check_bottom_wall
+
+    ; Paddle right
+    mov eax, [rel PaddleX]
+    add eax, [rel PaddleWidth]
+
+    cmp [rel BallX], eax
+    jae .check_bottom_wall
+    
+    ; ========================================
+    ; COLLISION RESPONSE
+    ; ========================================
+
+    ; Place ball above paddle
+    mov eax, [rel PaddleY]
+    sub eax, [rel BallSize]
+    mov [rel BallY], eax
+
+
+    ; Calculate ball center X
+    mov eax, [rel BallX]
+    mov edx, [rel BallSize]
+    shr edx, 1
+    add eax, edx
+
+
+    ; Calculate paddle center X
+    mov edx, [rel PaddleX]
+    mov ecx, [rel PaddleWidth]
+    shr ecx, 1
+    add edx, ecx
+
+
+    ; Calculate impact offset
+    sub eax, edx
+
+    ; Scale horizontal velocity
+    imul eax, 6
+
+    ; Divide by half paddle width
+    cdq
+    mov ecx, [rel PaddleWidth]
+    shr ecx, 1
+    idiv ecx
+
+
+    ; Clamp horizontal velocity to [-6, +6]
+    cmp eax, 6
+    jle .check_min_velocity
+
+    mov eax, 6
+
+    .check_min_velocity:
+
+    cmp eax, -6
+    jge .store_velocity
+
+    mov eax, -6
+
+
+    .store_velocity:
+
+    ; Store horizontal velocity
+    mov [rel BallVelocityX], eax
+
+    ; Always bounce upward
+    mov dword [rel BallVelocityY], -4
+
+    jmp .check_bottom_wall
+
+
 .check_bottom_wall:
 
     mov eax, [rel BallY]
@@ -251,21 +359,14 @@ GameUpdate:
     cmp eax, 600
     jl .done
 
-    ; Ball lost
-    mov byte [rel BallLaunched], 0
+    ; Game Over: terminate the message loop
+    sub rsp, 28h
 
-    ; Reset position above paddle
-    mov eax, [rel PaddleWidth]
-    sub eax, [rel BallSize]
-    shr eax, 1
-    add eax, [rel PaddleX]
+    xor ecx, ecx
+    call [rel __imp_PostQuitMessage]
 
-    mov [rel BallX], eax
-
-    mov eax, [rel PaddleY]
-    sub eax, [rel BallSize]
-
-    mov [rel BallY], eax
+    add rsp, 28h
+    ret
 
 .done:
     ret
