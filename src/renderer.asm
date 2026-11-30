@@ -1,4 +1,3 @@
-
 default rel
 
 global Render
@@ -6,6 +5,7 @@ global Render
 extern __imp_CreateSolidBrush
 extern __imp_FillRect
 extern __imp_DeleteObject
+extern __imp_Ellipse
 
 section .text
 
@@ -14,6 +14,8 @@ section .text
 ; ------------------------------------------------------------
 
 Render:
+    push r12
+    push r13
     sub rsp, 48h
 
     ; Save HDC
@@ -99,13 +101,50 @@ Render:
     inc r12d
     jmp .row_loop
 
+
 .done_bricks:
 
-    ; Delete white brush
+    ; --------------------------------------------------------
+    ; Draw paddle
+    ; --------------------------------------------------------
+
+    mov dword [rsp + 30h], 390
+    mov dword [rsp + 34h], 510
+    mov dword [rsp + 38h], 510
+    mov dword [rsp + 3Ch], 520
+
+    mov rcx, [rsp + 20h]
+    lea rdx, [rsp + 30h]
+    mov r8, [rsp + 28h]
+    call [rel __imp_FillRect]
+
+    ; --------------------------------------------------------
+    ; Draw ball
+    ; --------------------------------------------------------
+
+    mov rcx, [rsp + 20h]
+
+    mov edx, 440 ; left
+    mov r8d, 440 ; top
+    mov r9d, 460 ; right
+
+    sub rsp, 28h
+    mov dword [rsp + 20h], 460 ; bottom
+
+    call [rel __imp_Ellipse]
+
+    add rsp, 28h
+
+    ; --------------------------------------------------------
+    ; Cleanup
+    ; --------------------------------------------------------
+
     mov rcx, [rsp + 28h]
     call [rel __imp_DeleteObject]
 
     add rsp, 48h
+    pop r13
+    pop r12
     ret
 
 section .data
