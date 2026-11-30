@@ -6,7 +6,10 @@ extern __imp_DefWindowProcA
 extern __imp_PostQuitMessage
 extern __imp_BeginPaint
 extern __imp_EndPaint
+extern __imp_SetTimer
+extern __imp_InvalidateRect
 
+extern GameUpdate
 extern Render
 
 extern InputKeyDown
@@ -18,6 +21,10 @@ section .text
 WndProc:
 
     sub rsp, 28h
+
+    ; WM_CREATE = 1
+    cmp edx, 1
+    je .create
 
     ; WM_DESTROY = 2
     cmp edx, 2
@@ -35,12 +42,28 @@ WndProc:
     cmp edx, 101h
     je .key_up
 
+    ; WM_TIMER = 113h
+    cmp edx, 113h
+    je .timer
+
     ; Default Windows event handling
     call [rel __imp_DefWindowProcA]
 
     add rsp, 28h
     ret
 
+.create:
+
+    ; SetTimer(hwnd, 1, 16, NULL)
+    mov r8d, 16
+    mov r9, 0
+    mov edx, 1
+
+    call [rel __imp_SetTimer]
+
+    xor eax, eax
+    add rsp, 28h
+    ret
 
 .destroy:
 
@@ -97,6 +120,20 @@ WndProc:
     ; InputKeyUp(wParam)
     mov ecx, r8d
     call InputKeyUp
+
+    xor eax, eax
+    add rsp, 28h
+    ret
+
+.timer:
+
+    ; Update game logic
+    call GameUpdate
+
+    ; InvalidateRect(hwnd, NULL, FALSE)
+    mov r8d, 0
+    xor edx, edx
+    call [rel __imp_InvalidateRect]
 
     xor eax, eax
     add rsp, 28h
