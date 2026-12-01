@@ -127,12 +127,17 @@ WndProc:
 
 .timer:
 
+    ; Save hwnd
+    mov [rsp + 20h], rcx
+
     ; Update game logic
     call GameUpdate
 
     ; InvalidateRect(hwnd, NULL, FALSE)
-    mov r8d, 0
+    mov rcx, [rsp + 20h]
     xor edx, edx
+    xor r8d, r8d
+
     call [rel __imp_InvalidateRect]
 
     xor eax, eax

@@ -16,6 +16,8 @@ extern BallX
 extern BallY
 extern BallSize
 
+extern Bricks
+
 section .text
 
 ; ------------------------------------------------------------
@@ -74,6 +76,17 @@ Render:
     cmp r13d, 8
     jge .next_row
 
+    ; Calculate brick index: row * 8 + column
+    mov eax, r12d
+    imul eax, 8
+    add eax, r13d
+
+    ; Check if brick is alive
+    lea rdx, [rel Bricks]
+
+    cmp byte [rdx + rax], 0
+    je .next_brick
+
     ; left = 50 + column * 100
     mov eax, r13d
     imul eax, 100
@@ -103,8 +116,12 @@ Render:
     mov r8, [rsp + 28h]
     call [rel __imp_FillRect]
 
+
+.next_brick:
+
     inc r13d
     jmp .column_loop
+
 
 .next_row:
     inc r12d
